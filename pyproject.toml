@@ -1,0 +1,18 @@
+[project]
+name = "odin"
+version = "0.1.0"
+description = "A command-line tool for interacting with OneDev."
+readme = "README.md"
+authors = [
+    { name="Wocx", email="wocx@wocx.xyz" }
+]
+dependencies = [
+    "Click",
+    "requests"
+]
+
+[tool.setuptools.packages]
+find = {}
+
+[project.scripts]
+odin = "odin.odin:cli"
