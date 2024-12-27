@@ -4,11 +4,11 @@ import requests
 import subprocess
 import click
 import json
-import importlib.resources
+from pathlib import Path
 
-
-pkg = importlib.resources.files('odin')
-pkg_config_file = pkg / 'config.json'
+config_file = Path(os.path.join(os.path.expanduser('~'), '.odin', 'config.json'))
+if not config_file.parent.exists():
+    config_file.parent.mkdir(parents=True)
 
 
 BASE_URL = ''
@@ -18,8 +18,8 @@ BASE_GITHUB_GITIGNORE_URL = 'https://raw.githubusercontent.com/github/gitignore/
 
 def read_config():
     global BASE_URL, TOKEN
-    if pkg_config_file.exists():
-        with pkg_config_file.open() as f:
+    if config_file.exists():
+        with config_file.open() as f:
             config = json.load(f)
             BASE_URL = config.get('BASE_URL')
             TOKEN = config.get('TOKEN')
@@ -30,7 +30,7 @@ def write_config(base_url=None, token=None):
         'BASE_URL': base_url if base_url else BASE_URL,
         'TOKEN': token if token else TOKEN
     }
-    with pkg_config_file.open('w') as f:
+    with config_file.open('w') as f:
         json.dump(config, f, indent=4)
 
 
