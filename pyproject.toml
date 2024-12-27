@@ -4,7 +4,6 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "odin"
-version = "0.1.0"
 description = "A command-line tool for interacting with OneDev."
 readme = "README.md"
 authors = [
@@ -14,6 +13,7 @@ dependencies = [
     "Click",
     "requests"
 ]
+dynamic = ["version"]
 
 [tool.setuptools.packages]
 find = {}

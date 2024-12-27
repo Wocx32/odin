@@ -1,3 +1,4 @@
+import base64
 import os
 import requests
 import subprocess
@@ -14,6 +15,7 @@ BASE_URL = ''
 TOKEN = ''
 BASE_GITHUB_GITIGNORE_URL = 'https://raw.githubusercontent.com/github/gitignore/master/'
 
+
 def read_config():
     global BASE_URL, TOKEN
     if pkg_config_file.exists():
@@ -21,6 +23,7 @@ def read_config():
             config = json.load(f)
             BASE_URL = config.get('BASE_URL')
             TOKEN = config.get('TOKEN')
+
 
 def write_config(base_url=None, token=None):
     config = {
@@ -30,6 +33,7 @@ def write_config(base_url=None, token=None):
     with pkg_config_file.open('w') as f:
         json.dump(config, f, indent=4)
 
+
 def make_get_request(url, **kwargs):
     headers = {
         'Authorization': f'Bearer {TOKEN}',
@@ -38,6 +42,7 @@ def make_get_request(url, **kwargs):
     response = requests.get(url, headers=headers, **kwargs)
     return response
 
+
 def make_post_request(url, **kwargs):
     headers = {
         'Authorization': f'Bearer {TOKEN}',
@@ -45,6 +50,7 @@ def make_post_request(url, **kwargs):
     }
     response = requests.post(url, headers=headers, **kwargs)
     return response
+
 
 def create_project(project_path):
     parts = project_path.split('/')
@@ -81,7 +87,21 @@ def create_project(project_path):
                     print(f'Failed to create project: {current_path}, Error: {create_response.text}')
                     exit(1)
 
-    return created_projects
+    return {'created': created_projects, 'id': current_parent}
+
+
+def create_readme(project_id, project_name, branch='master'):
+    content = base64.b64encode(bytes(f'# {project_name}\n', 'utf-8')).decode('utf-8')
+    data = {
+        "@type": "FileCreateOrUpdateRequest",
+        "base64Content": content,
+        "commitMessage": "Initial commit"
+    }
+    response = make_post_request(f'{BASE_URL}/~api/repositories/{project_id}/files/{branch}/README.md', json=data)
+    if response.status_code == 200:
+        return True
+    return False
+
 
 def get_clone_url(project_path):
     response = make_get_request(f'{BASE_URL}/~api/projects', params={'query': f'"Path" is "{project_path}"', 'offset': 0, 'count': 1})
@@ -98,6 +118,7 @@ def get_clone_url(project_path):
                 return urls['http']
 
     return None
+
 
 def clone_project(clone_url):
     return subprocess.call(['git', 'clone', clone_url])
@@ -123,7 +144,9 @@ def create(project_path, clone):
         click.echo('Please run odin config to set configuration')
         exit(1)
 
-    created_projects = create_project(project_path)
+    resp = create_project(project_path)
+    created_projects = resp['created']
+    project_id = resp['id']
     
     if created_projects:
         print('All projects have been successfully created:')
@@ -131,6 +154,14 @@ def create(project_path, clone):
             print(f'- {project}')
     else:
         print('No projects were created.')
+    
+    if len(created_projects) > 0:
+        project_name = created_projects[-1].split('/')[-1]
+        if not create_readme(project_id, project_name):
+            click.echo('Failed to create README.md file')
+            exit(1)
+        else:
+            click.echo('README.md file created successfully')
 
     clone_url = get_clone_url(project_path)
     if clone and clone_url:
@@ -162,7 +193,7 @@ def init(project_path):
 
     response = create_project(project_path)
 
-    if response:
+    if response['created']:
         click.echo('Project created successfully')
     else:
         click.echo('Failed to create project (Project might already exist)')
