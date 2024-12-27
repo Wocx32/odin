@@ -20,3 +20,6 @@ find = {}
 
 [project.scripts]
 odin = "odin.odin:cli"
+
+[tool.setuptools.dynamic]
+version = {attr = "odin.__version__"}
