@@ -1,0 +1,16 @@
+version: 40
+jobs:
+- name: Push to GitHub
+  steps:
+  - !PushRepository
+    name: push
+    remoteUrl: https://github.com/Wocx32/odin
+    userName: Wocx32
+    passwordSecret: gh-access-token
+    force: false
+    condition: SUCCESSFUL
+    optional: false
+  retryCondition: never
+  maxRetries: 3
+  retryDelay: 30
+  timeout: 14400
