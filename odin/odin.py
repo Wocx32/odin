@@ -175,6 +175,23 @@ def create(project_path, clone):
         print('Failed to get clone URL')
 
 
+@click.command(help="Clone a project from OneDev")
+@click.argument('project_path')
+def clone(project_path):
+    if not check_config():
+        click.echo('Please run odin config to set configuration')
+        exit(1)
+
+    clone_url = get_clone_url(project_path)
+    if clone_url:
+        if clone_project(clone_url) == 0:
+            print('Project cloned successfully')
+        else:
+            print('Failed to clone project')
+    else:
+        print('Failed to get clone URL')
+
+
 @click.command(help="Initialize git repo and send to OneDev")
 @click.argument('project_path')
 def init(project_path):
@@ -251,24 +268,25 @@ def gitignore(language):
         click.echo('Failed to create .gitignore file')
 
 
-@click.group(help="odin configuration")
+@click.group(help="Odin configuration")
 def config():
     pass
 
 
-@click.command(help="Get configuration for odin")
-@click.option('--base-url', is_flag=True, help='The base URL of the OneDev instance')
-@click.option('--token', is_flag=True, help='The API token for the OneDev instance')
-def get(base_url, token):
+@config.group()
+def get():
+    """Get configuration values."""
+    pass
 
-    if not any([base_url, token]):
-        click.echo("No options provided. Use --help to see available options")
-        return
+@get.command("base-url")
+def get_base_url():
+    """Get the base URL of the OneDev instance."""
+    click.echo(BASE_URL)
 
-    if base_url:
-        click.echo(BASE_URL)
-    if token:
-        click.echo(TOKEN)
+@get.command("token")
+def get_token():
+    """Get the API token for the OneDev instance."""
+    click.echo(TOKEN)
     
 
 @click.command(help="Set configuration for odin")
@@ -284,6 +302,7 @@ def set(base_url, token):
     write_config(base_url, token)
 
 cli.add_command(create)
+cli.add_command(clone)
 cli.add_command(init)
 cli.add_command(config)
 cli.add_command(gitignore)
